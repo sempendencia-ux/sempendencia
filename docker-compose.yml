@@ -1,0 +1,41 @@
+version: '3.8'
+services:
+  mongo:
+    image: mongo:7
+    ports: ["27017:27017"]
+    volumes: [mongo_data:/data/db]
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    ports: ["8000:8000"]
+    environment:
+      MONGO_URL: mongodb://mongo:27017
+      DB_NAME: sempendencia_db
+      JWT_SECRET_KEY: troque-esta-chave-em-producao
+      CORS_ORIGINS: http://localhost:3000
+      COOKIE_ENCRYPT_KEY: ""
+      UPLOAD_DIR: ./uploads
+    volumes: [./backend/uploads:/app/uploads]
+    depends_on: [mongo]
+    restart: unless-stopped
+
+  scheduler:
+    build: ./backend
+    command: python -m scheduler.runner
+    environment:
+      MONGO_URL: mongodb://mongo:27017
+      DB_NAME: sempendencia_db
+    depends_on: [mongo, backend]
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports: ["3000:3000"]
+    environment:
+      VITE_BACKEND_URL: http://localhost:8000
+    depends_on: [backend]
+    restart: unless-stopped
+
+volumes:
+  mongo_data:

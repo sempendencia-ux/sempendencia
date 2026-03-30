@@ -1,0 +1,34 @@
+# docker-compose.prod.yml — produção segura
+version: '3.8'
+services:
+  mongo:
+    image: mongo:7
+    # FIX: SEM ports expostos — banco inacessível externamente
+    volumes: [mongo_data:/data/db]
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    ports: ["8000:8000"]
+    environment:
+      MONGO_URL: ${MONGO_URL}
+      DB_NAME: ${DB_NAME}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+      CORS_ORIGINS: ${CORS_ORIGINS}
+      COOKIE_ENCRYPT_KEY: ${COOKIE_ENCRYPT_KEY}
+      UPLOAD_DIR: ./uploads
+    volumes: [./backend/uploads:/app/uploads]
+    depends_on: [mongo]
+    restart: unless-stopped
+
+  scheduler:
+    build: ./backend
+    command: python -m scheduler.runner
+    environment:
+      MONGO_URL: ${MONGO_URL}
+      DB_NAME: ${DB_NAME}
+    depends_on: [mongo]
+    restart: unless-stopped
+
+volumes:
+  mongo_data:
